@@ -1,0 +1,8 @@
+{
+  "appId": "com.hexapoproyal.game",
+  "appName": "HexaPop Royal",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true
+  }
+}
