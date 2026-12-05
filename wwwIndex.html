@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>HexaPop Royal — 2.5D Hexa Sort Puzzle</title>
+<style>
+  :root {
+    --bg-top: #4b55a8;
+    --bg-mid: #6ca6c1;
+    --bg-bot: #6d619e;
+    --card-bg: #1e2a5a;
+    --card-border: #f6c445;
+    --gold: #ffca28;
+    --gold-dark: #d98c00;
+    --text-main: #ffffff;
+    --text-sub: #cbd5f5;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #12152c;
+    color: var(--text-main);
+    touch-action: none;
+  }
+  #app {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 45%, var(--bg-bot) 100%);
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.55);
+  }
+  /* Themes */
+  #app.theme-royal {
+    --bg-top: #3e478c;
+    --bg-mid: #6fa9c4;
+    --bg-bot: #6f5e9e;
+  }
+  #app.theme-neon {
+    --bg-top: #0b0e23;
+    --bg-mid: #161b3d;
+    --bg-bot: #1f1137;
+  }
+  #app.theme-meadow {
+    --bg-top: #3b82b6;
+    --bg-mid: #7ec8c9;
+    --bg-bot: #6fb293;
+  }
+
+  /* Soft decorative rainbow/clouds on Royal theme */
+  .bg-deco {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+  .rainbow-arc {
+    position: absolute;
+    top: 10%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 140%;
+    aspect-ratio: 1 / 1;
+    border-radius: 50%;
+    background: radial-gradient(circle, transparent 52%, rgba(255, 226, 130, 0.14) 57%, rgba(126, 224, 179, 0.14) 63%, rgba(130, 198, 255, 0.14) 69%, transparent 74%);
+  }
+  .theme-neon .rainbow-arc {
+    background: radial-gradient(circle, rgba(56, 189, 248, 0.14) 0%, rgba(168, 85, 247, 0.12) 45%, transparent 72%);
+  }
+
+  .screen {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: none;
+    flex-direction: column;
+  }
+  .screen.active {
+    display: flex;
+  }
+
+  /* ========== LOADING SCREEN ========== */
+  #loading-screen {
+    background: linear-gradient(170deg, #3a4db8 0%, #5c4bc9 50%, #7d4bc4 100%);
+    align-items: center;
+    justify-content: space-between;
+    padding: 48px 24px 44px;
+    z-index: 50;
+  }
+  .load-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    margin-top: 12px;
+  }
+  .logo-title {
+    font-size: 34px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    text-align: center;
+    color: #fff;
+    text-shadow: 0 4px 0 #232b6e, 0 8px 20px rgba(0,0,0,0.35);
+  }
+  .logo-title span {
+    display: inline-block;
+    background: #ffdd33;
+    color: #252f7a;
+    padding: 2px 10px;
+    border-radius: 10px;
+    margin-left: 4px;
+    text-shadow: none;
+    box-shadow: 0 4px 0 #c78b00;
+  }
+  .load-hero {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: floatY 2.4s ease-in-out infinite;
+  }
+  @keyframes floatY {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-8px); }
+  }
+  .load-bar-wrap {
+    width: 100%;
+    max-width: 300px;
+    text-align: center;
+  }
+  .load-pct {
+    font-size: 15px;
+    font-weight: 800;
+    margin-bottom: 8px;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  }
+  .load-track {
+    width: 100%;
+    height: 16px;
+    background: rgba(15, 20, 56, 0.55);
+    border: 2px solid rgba(255,255,255,0.75);
+    border-radius: 999px;
+    overflow: hidden;
+    padding: 2px;
+  }
+  .load-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #ff9f1c, #ffdf40);
+    border-radius: 999px;
+    transition: width 0.12s linear;
+  }
+  .load-status {
+    margin-top: 8px;
+    font-size: 13px;
+    color: rgba(255,255,255,0.85);
+    font-weight: 600;
+  }
+
+  /* ========== HOME SCREEN ========== */
+  #home-screen {
+    align-items: center;
+    justify-content: center;
+    padding: 24px 22px;
+    gap: 18px;
+  }
+  .home-top-gold {
+    color: #ffffff;
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(20, 28, 68, 0.72);
+    border: 2px solid #f6c445;
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-weight: 800;
+    font-size: 15px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+  }
+  .home-tagline {
+    font-size: 14px;
+    color: rgba(255,255,255,0.9);
+    font-weight: 600;
+    margin-top: -8px;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.25);
+  }
+  .stats-card {
+    width: 100%;
+    background: rgba(22, 32, 74, 0.72);
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(8px);
+    border-radius: 20px;
+    padding: 14px 10px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    text-align: center;
+    box-shadow: 0 10px 24px rgba(0,0,0,0.25);
+  }
+  .stat-val {
+    font-size: 22px;
+    font-weight: 900;
+    color: #ffdf40;
+  }
+  .stat-lbl {
+    font-size: 12px;
+    color: #d6e0ff;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+  .home-btns {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    margin-top: 4px;
+  }
+  .btn-pill {
+    width: 100%;
+    border: none;
+    border-radius: 16px;
+    padding: 14px 18px;
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: transform 0.1s ease, filter 0.15s ease;
+  }
+  .btn-pill:active {
+    transform: scale(0.97);
+  }
+  .btn-primary {
+    background: linear-gradient(180deg, #ffda47 0%, #f59e0b 100%);
+    color: #241900;
+    box-shadow: 0 5px 0 #b86b00, 0 8px 18px rgba(0,0,0,0.3);
+  }
+  .btn-secondary {
+    background: rgba(25, 36, 82, 0.85);
+    color: #fff;
+    border: 2px solid rgba(255,255,255,0.22);
+    box-shadow: 0 4px 0 rgba(10,14,38,0.65);
+  }
+  .btn-green {
+    background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+    color: #fff;
+    box-shadow: 0 5px 0 #046c4e;
+  }
+  .btn-purple {
+    background: linear-gradient(180deg, #a855f7 0%, #7c3aed 100%);
+    color: #fff;
+    box-shadow: 0 5px 0 #5b21b6;
+  }
+  .home-footer {
+    position: absolute;
+    bottom: 14px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.7);
+    font-weight: 600;
+  }
+
+  /* ========== GAMEPLAY SCREEN ========== */
+  #game-screen {
+    justify-content: space-between;
+  }
+  .top-hud {
+    padding: 10px 12px 4px;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .hud-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: 2px solid rgba(255,255,255,0.28);
+    background: rgba(22, 31, 74, 0.82);
+    color: #fff;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 3px 0 rgba(10,14,38,0.6);
+  }
+  .icon-btn:active { transform: scale(0.94); }
+  .level-title {
+    font-size: 20px;
+    font-weight: 900;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.45);
+    letter-spacing: 0.3px;
+  }
+  .coin-pill {
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(22, 31, 74, 0.85);
+    border: 2px solid #f6c445;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-weight: 800;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .progress-wrap {
+    position: relative;
+    width: 100%;
+    height: 22px;
+    background: rgba(15, 22, 54, 0.85);
+    border: 2px solid rgba(255,255,255,0.28);
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .progress-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 0%;
+    background: linear-gradient(90deg, #22c55e, #84cc16, #facc15);
+    transition: width 0.25s ease;
+  }
+  .progress-text {
+    position: relative;
+    z-index: 2;
+    font-size: 12px;
+    font-weight: 900;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+  }
+  .hud-sub-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 2px;
+  }
+  .reward-3x-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: linear-gradient(135deg, #9333ea, #6d28d9);
+    border: 2px solid #facc15;
+    border-radius: 999px;
+    padding: 4px 10px;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+  }
+  .reward-3x-btn.active-boost {
+    background: linear-gradient(135deg, #eab308, #f97316);
+    color: #1f1300;
+  }
+  .mode-banner {
+    display: none;
+    background: rgba(239, 68, 68, 0.92);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    align-items: center;
+    gap: 6px;
+  }
+  .mode-banner.show { display: inline-flex; }
+  .rotate-controls {
+    display: none;
+    gap: 6px;
+  }
+  .rotate-controls.show { display: flex; }
+  .mini-rot-btn {
+    background: rgba(22, 31, 74, 0.8);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: #fff;
+    border-radius: 8px;
+    padding: 3px 8px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  /* Canvas Arena */
+  #canvas-wrap {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+  }
+  #game-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+
+  /* Level Goal Ribbon */
+  #goal-ribbon {
+    position: absolute;
+    top: 40%;
+    left: 0;
+    right: 0;
+    transform: translateY(-50%) scale(0.9);
+    background: linear-gradient(180deg, #fffdf4 0%, #f5ebd1 100%);
+    border-top: 4px solid #2563eb;
+    border-bottom: 4px solid #2563eb;
+    padding: 14px 16px;
+    text-align: center;
+    z-index: 18;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+  }
+  #goal-ribbon.show {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+  }
+  .ribbon-badge {
+    display: inline-block;
+    background: #2563eb;
+    color: #fff;
+    font-weight: 900;
+    font-size: 14px;
+    padding: 3px 16px;
+    border-radius: 999px;
+    margin-bottom: 4px;
+  }
+  .ribbon-goal {
+    color: #5c3b1e;
+    font-size: 20px;
+    font-weight: 900;
+  }
+
+  /* Bottom Powerups + Banner Ad */
+  .bottom-bar {
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 0 12px 0;
+  }
+  .powerups-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    padding-bottom: 6px;
+  }
+  .pu-btn {
+    position: relative;
+    background: rgba(24, 34, 78, 0.88);
+    border: 2px solid rgba(255,255,255,0.22);
+    border-radius: 14px;
+    padding: 8px 4px 6px;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 rgba(10,14,38,0.65);
+  }
+  .pu-btn:active { transform: scale(0.95); }
+  .pu-btn.active-pu {
+    border-color: #facc15;
+    background: rgba(124, 58, 237, 0.9);
+  }
+  .pu-icon { font-size: 20px; line-height: 1.1; }
+  .pu-label { font-size: 10px; font-weight: 700; color: #dbeafe; }
+  .pu-badge {
+    position: absolute;
+    top: -6px;
+    right: -4px;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #facc15;
+    color: #1f1600;
+    font-size: 11px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #1e2a5a;
+  }
+  .pu-badge.ad-mode {
+    background: #f59e0b;
+    color: #fff;
+  }
+
+  .banner-ad {
+    margin: 0 -12px;
+    height: 48px;
+    background: #0f172a;
+    border-top: 1px solid rgba(255,255,255,0.12);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+  .ad-tag {
+    background: #facc15;
+    color: #111;
+    font-weight: 900;
+    font-size: 10px;
+    padding: 2px 5px;
+    border-radius: 4px;
+    margin-right: 6px;
+  }
+  .ad-cta {
+    background: #22c55e;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  /* ========== MODALS ========== */
+  .modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(8, 12, 30, 0.78);
+    backdrop-filter: blur(4px);
+    z-index: 40;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    width: 100%;
+    max-width: 360px;
+    max-height: 86vh;
+    overflow-y: auto;
+    background: var(--card-bg);
+    border: 2.5px solid var(--card-border);
+    border-radius: 22px;
+    padding: 18px;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.55);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-title {
+    font-size: 20px;
+    font-weight: 900;
+    color: #ffdf40;
+  }
+  .close-x {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: none;
+    background: #ef4444;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  /* Settings rows */
+  .setting-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .setting-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .setting-val { color: #ffdf40; font-weight: 800; }
+  input[type="range"] {
+    width: 100%;
+    accent-color: #ffca28;
+    height: 6px;
+  }
+  .toggle-btn {
+    min-width: 72px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 2px solid #60a5fa;
+    background: rgba(15,23,42,0.7);
+    color: #93c5fd;
+    font-weight: 900;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .toggle-btn.on {
+    background: #facc15;
+    border-color: #facc15;
+    color: #1f1600;
+  }
+
+  /* Shop & Level Map Grids */
+  .shop-section-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: #93c5fd;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+  .shop-item {
+    background: rgba(15, 22, 54, 0.72);
+    border: 1.5px solid rgba(255,255,255,0.16);
+    border-radius: 14px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .shop-item-info { display: flex; flex-direction: column; gap: 2px; }
+  .shop-item-name { font-size: 14px; font-weight: 800; }
+  .shop-item-desc { font-size: 11px; color: #cbd5f5; }
+  .buy-btn {
+    border: none;
+    border-radius: 10px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 900;
+    background: linear-gradient(180deg, #ffda47, #f59e0b);
+    color: #1f1400;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .buy-btn.equipped {
+    background: #22c55e;
+    color: #fff;
+  }
+  .level-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .lvl-node {
+    border-radius: 14px;
+    padding: 10px 4px;
+    text-align: center;
+    font-weight: 900;
+    font-size: 15px;
+    border: 2px solid rgba(255,255,255,0.2);
+    background: rgba(15, 22, 54, 0.75);
+    color: #fff;
+    cursor: pointer;
+  }
+  .lvl-node.current {
+    border-color: #facc15;
+    background: linear-gradient(180deg, #4f46e5, #3730a3);
+  }
+  .lvl-node.locked {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .lvl-stars { font-size: 10px; color: #facc15; margin-top: 2px; }
+
+  /* Rewarded Ad Overlay */
+  #ad-modal { z-index: 60; }
+  .ad-player-box {
+    background: linear-gradient(145deg, #111827, #1e1b4b);
+    border: 2px solid #a855f7;
+    border-radius: 20px;
+    padding: 22px 18px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 340px;
+  }
+  .ad-timer-pill {
+    background: rgba(250, 204, 21, 0.18);
+    border: 1px solid #facc15;
+    color: #facc15;
+    font-weight: 800;
+    font-size: 13px;
+    padding: 4px 12px;
+    border-radius: 999px;
+  }
+
+  /* Toast */
+  #toast {
+    position: absolute;
+    bottom: 70px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(15, 23, 42, 0.94);
+    border: 1.5px solid #facc15;
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    z-index: 70;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    white-space: nowrap;
+  }
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+<div id="app" class="theme-royal">
+  <div class="bg-deco"><div class="rainbow-arc"></div></div>
+
+  <!-- 1. LOADING SCREEN -->
+  <div id="loading-screen" class="screen active">
+    <div class="load-brand">
+      <div class="logo-title">HEXAPOP<span>ROYAL</span></div>
+      <div style="font-size:13px;color:#e0e7ff;font-weight:700;">2.5D Hexa Sort &amp; Merge Puzzle</div>
+    </div>
+    <div class="load-hero">
+      <svg width="150" height="150" viewBox="0 0 160 160" aria-hidden="true">
+        <defs>
+          <linearGradient id="gC" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0284c7"/></linearGradient>
+          <linearGradient id="gG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#ea580c"/></linearGradient>
+          <linearGradient id="gM" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f472b6"/><stop offset="100%" stop-color="#9333ea"/></linearGradient>
+        </defs>
+        <polygon points="48,74 74,59 100,74 100,104 74,119 48,104" fill="#0369a1"/>
+        <polygon points="48,66 74,51 100,66 100,96 74,111 48,96" fill="url(#gC)" stroke="#bae6fd" stroke-width="2"/>
+        <polygon points="82,84 108,69 134,84 134,114 108,129 82,114" fill="#7e22ce"/>
+        <polygon points="82,76 108,61 134,76 134,106 108,121 82,106" fill="url(#gM)" stroke="#fbcfe8" stroke-width="2"/>
+        <polygon points="62,48 88,33 114,48 114,78 88,93 62,78" fill="#c2410c"/>
+        <polygon points="62,40 88,25 114,40 114,70 88,85 62,70" fill="url(#gG)" stroke="#fef08a" stroke-width="2.5"/>
+        <text x="88" y="61" text-anchor="middle" fill="#fff" font-size="20" font-weight="900">10</text>
+      </svg>
+    </div>
+    <div class="load-bar-wrap">
+      <div class="load-pct" id="load-pct">Loading 0%</div>
+      <div class="load-track"><div class="load-fill" id="load-fill"></div></div>
+      <div class="load-status" id="load-status">Checking version...</div>
+    </div>
+  </div>
+
+  <!-- 2. HOME SCREEN -->
+  <div id="home-screen" class="screen">
+    <button class="home-top-gold" id="home-gold-btn" type="button">🪙 <span id="home-gold">500</span> +</button>
+    <svg width="96" height="96" viewBox="0 0 160 160" aria-hidden="true">
+      <polygon points="48,66 74,51 100,66 100,96 74,111 48,96" fill="#38bdf8" stroke="#e0f2fe" stroke-width="3"/>
+      <polygon points="82,76 108,61 134,76 134,106 108,121 82,106" fill="#c084fc" stroke="#f3e8ff" stroke-width="3"/>
+      <polygon points="62,40 88,25 114,40 114,70 88,85 62,70" fill="#fbbf24" stroke="#fef9c3" stroke-width="3"/>
+    </svg>
+    <div class="logo-title" style="font-size:32px;">HEXAPOP<span>ROYAL</span></div>
+    <div class="home-tagline">Sort the colors. Stack ten. Watch it pop.</div>
+
+    <div class="stats-card">
+      <div><div class="stat-val" id="stat-cleared">0</div><div class="stat-lbl">Cleared</div></div>
+      <div><div class="stat-val" id="stat-stars">0</div><div class="stat-lbl">Stars</div></div>
+ 
